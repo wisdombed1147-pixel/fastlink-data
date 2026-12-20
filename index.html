@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FastLink Data — Instant Bundles & Voice Minutes</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .network-active-mtn { border-color: #FFCC00; background-color: #FFFBEB; box-shadow: 0 0 0 3px rgba(255, 204, 0, 0.25); }
+    .network-active-telecel { border-color: #E60000; background-color: #FEF2F2; box-shadow: 0 0 0 3px rgba(230, 0, 0, 0.2); }
+    .network-active-at { border-color: #0033A0; background-color: #EFF6FF; box-shadow: 0 0 0 3px rgba(0, 51, 160, 0.2); }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-extrabold text-lg shadow-sm">
+          ⚡
+        </div>
+        <div>
+          <h1 id="brandNameHeader" class="font-extrabold text-lg leading-tight text-slate-900">FastLink Data</h1>
+          <p class="text-xs text-slate-500">Instant Data & Voice Bundles</p>
+        </div>
+      </div>
+      <button onclick="openStatusModal()" class="text-xs sm:text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-3.5 py-2 rounded-lg transition">
+        Check Order Status
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-5xl w-full mx-auto px-4 py-6 sm:py-8 flex-1">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+
+      <!-- Left Column: Selection Form -->
+      <div class="lg:col-span-2 space-y-6">
+
+        <!-- Category Tabs -->
+        <div class="bg-white p-1.5 rounded-2xl border border-slate-200 flex gap-1.5 shadow-sm">
+          <button id="tabData" onclick="setCategory('data')" class="flex-1 py-2.5 rounded-xl text-sm font-bold transition bg-indigo-600 text-white shadow-sm">
+            Data Bundles
+          </button>
+          <button id="tabVoice" onclick="setCategory('voice')" class="flex-1 py-2.5 rounded-xl text-sm font-bold transition text-slate-600 hover:bg-slate-100">
+            Voice Minutes
+          </button>
+        </div>
+
+        <!-- Step 1: Network Selection -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wide mb-3">1. Select Network</h2>
+          <div class="grid grid-cols-3 gap-3">
+            <button onclick="selectNetwork('MTN')" id="net-MTN" class="rounded-xl border-2 border-slate-200 p-3 text-center transition hover:border-yellow-400">
+              <div class="w-10 h-10 mx-auto rounded-full bg-[#FFCC00] text-slate-950 font-black flex items-center justify-center text-xs mb-1.5">MTN</div>
+              <span class="text-xs sm:text-sm font-bold block">MTN</span>
+            </button>
+            <button onclick="selectNetwork('Telecel')" id="net-Telecel" class="rounded-xl border-2 border-slate-200 p-3 text-center transition hover:border-red-400">
+              <div class="w-10 h-10 mx-auto rounded-full bg-[#E60000] text-white font-black flex items-center justify-center text-xs mb-1.5">TEL</div>
+              <span class="text-xs sm:text-sm font-bold block">Telecel</span>
+            </button>
+            <button onclick="selectNetwork('AirtelTigo')" id="net-AirtelTigo" class="rounded-xl border-2 border-slate-200 p-3 text-center transition hover:border-blue-500">
+              <div class="w-10 h-10 mx-auto rounded-full bg-[#0033A0] text-white font-black flex items-center justify-center text-xs mb-1.5">AT</div>
+              <span class="text-xs sm:text-sm font-bold block">AirtelTigo</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Step 2: Package Selection -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wide">2. Choose Package</h2>
+            <span id="packageCountBadge" class="text-xs font-medium text-slate-500"></span>
+          </div>
+          <div id="packagesGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+        </section>
+
+        <!-- Step 3: Recipient & Payment Details -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wide">3. Delivery & Payment</h2>
+
+          <div>
+            <label for="recipientPhone" class="block text-sm font-semibold text-slate-700 mb-1">Recipient Phone Number</label>
+            <input type="tel" id="recipientPhone" maxlength="10" placeholder="e.g. 0241234567"
+              oninput="handlePhoneInput()"
+              class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium tracking-wide" />
+            <p id="phoneHint" class="text-xs mt-1 text-slate-500">Enter a 10-digit Ghanaian mobile number.</p>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="momoPhone" class="block text-sm font-semibold text-slate-700">Your MoMo Number (for payment)</label>
+              <label class="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-700 cursor-pointer">
+                <input type="checkbox" id="sameAsRecipient" onchange="toggleSameNumber()" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                Same as recipient
+              </label>
+            </div>
+            <input type="tel" id="momoPhone" maxlength="10" placeholder="e.g. 0551234567"
+              oninput="updateSummary()"
+              class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium tracking-wide" />
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: Sticky Order Summary -->
+      <aside class="lg:sticky lg:top-24 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <h2 class="text-base font-extrabold text-slate-900 pb-3 border-b border-slate-100">Order Summary</h2>
+        <div class="space-y-3 py-4 text-sm">
+          <div class="flex justify-between">
+            <span class="text-slate-500">Category</span>
+            <span id="sumCategory" class="font-semibold text-slate-800">Data Bundle</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-500">Network</span>
+            <span id="sumNetwork" class="font-semibold text-slate-800">MTN</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-500">Package</span>
+            <span id="sumPackage" class="font-semibold text-slate-800">—</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-500">Recipient</span>
+            <span id="sumRecipient" class="font-semibold text-slate-800">—</span>
+          </div>
+          <div class="pt-3 border-t border-slate-100 flex justify-between items-center">
+            <span class="font-bold text-slate-900">Total</span>
+            <span id="sumTotal" class="text-2xl font-extrabold text-indigo-600">GH₵ 0.00</span>
+          </div>
+        </div>
+
+        <p id="checkoutError" class="hidden text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg p-2.5 mb-3 font-medium"></p>
+
+        <button onclick="initiateCheckout()" class="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm transition">
+          Pay with Mobile Money
+        </button>
+        <p class="text-[11px] text-center text-slate-400 mt-3">Fast delivery • Verified GH MoMo Checkout</p>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Payment Prompt Modal -->
+  <div id="paymentModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-2xl mx-auto mb-3">📱</div>
+      <h3 class="text-lg font-extrabold text-center text-slate-900">Confirm MoMo Payment</h3>
+      <p class="text-sm text-slate-600 text-center mt-1">
+        Please approve the <strong id="modalAmount" class="text-slate-900"></strong> Mobile Money prompt on your phone, then click below.
+      </p>
+
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 my-4 text-xs text-slate-600 space-y-1.5">
+        <p>• Paying from: <strong id="modalMomo" class="text-slate-800"></strong></p>
+        <p>• Recipient: <strong id="modalRecipient" class="text-slate-800"></strong></p>
+        <p>• Package: <strong id="modalPackage" class="text-slate-800"></strong></p>
+      </div>
+
+      <div class="flex gap-2.5">
+        <button onclick="closeModal('paymentModal')" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50">
+          Cancel
+        </button>
+        <button onclick="confirmPayment()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm">
+          I Have Paid
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Receipt Modal -->
+  <div id="receiptModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl mx-auto mb-3">✅</div>
+      <h3 class="text-lg font-extrabold text-center text-slate-900">Order Received!</h3>
+      <p class="text-xs text-slate-500 text-center mt-1">Save your order reference to track delivery.</p>
+
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 my-4 space-y-2 text-sm">
+        <div class="flex justify-between items-center">
+          <span class="text-slate-500">Order Ref</span>
+          <div class="flex items-center gap-2">
+            <strong id="recRef" class="text-indigo-700 font-mono"></strong>
+            <button onclick="copyText(currentReceipt.ref, this)" class="text-[11px] font-bold bg-white border border-slate-300 px-2 py-0.5 rounded">Copy</button>
+          </div>
+        </div>
+        <div class="flex justify-between"><span class="text-slate-500">Network</span><strong id="recNetwork"></strong></div>
+        <div class="flex justify-between"><span class="text-slate-500">Package</span><strong id="recPackage"></strong></div>
+        <div class="flex justify-between"><span class="text-slate-500">Recipient</span><strong id="recRecipient"></strong></div>
+        <div class="flex justify-between pt-2 border-t border-slate-200"><span class="font-bold">Amount</span><strong id="recAmount" class="text-emerald-700"></strong></div>
+      </div>
+
+      <div class="space-y-2.5">
+        <a id="whatsappLink" target="_blank" rel="noopener" class="block w-full text-center py-3 rounded-xl bg-[#25D366] hover:bg-[#1ebe5b] text-white font-bold text-sm transition">
+          Send Order via WhatsApp
+        </a>
+        <button onclick="closeModal('receiptModal')" class="w-full py-2.5 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Order Status Modal -->
+  <div id="statusModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-extrabold text-slate-900">Check Order Status</h3>
+        <button onclick="closeModal('statusModal')" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+      </div>
+      <div class="flex gap-2 mb-4">
+        <input type="text" id="lookupRef" placeholder="Enter ORD-XXXXXX" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm uppercase font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <button onclick="lookupOrder()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold hover:bg-indigo-700">Check</button>
+      </div>
+      <div id="statusResult" class="space-y-2 max-h-60 overflow-y-auto text-sm"></div>
+    </div>
+  </div>
+
+  <footer class="border-t border-slate-200 bg-white py-4 text-center text-xs text-slate-500">
+    <span id="footerBrand">FastLink Data</span> • Instant Data Bundles & Voice Minutes
+  </footer>
+
+  <script>
+    // Easily customize your store here
+    const STORE_CONFIG = {
+      brandName: "FastLink Data",
+      whatsappNumber: "233557504504", // International format without '+'
+      currency: "GH₵",
+      packages: {
+        data: {
+          MTN: [
+            { id: "mtn-1", name: "1 GB", price: 4.50, validity: "No Expiry", popular: false },
+            { id: "mtn-2", name: "2 GB", price: 9.00, validity: "No Expiry", popular: false },
+            { id: "mtn-3", name: "3 GB", price: 13.50, validity: "No Expiry", popular: true },
+            { id: "mtn-4", name: "4 GB", price: 18.00, validity: "No Expiry", popular: false },
+            { id: "mtn-5", name: "5 GB", price: 22.50, validity: "No Expiry", popular: true },
+            { id: "mtn-10", name: "10 GB", price: 45.00, validity: "No Expiry", popular: false },
+            { id: "mtn-15", name: "15 GB", price: 67.50, validity: "No Expiry", popular: false },
+            { id: "mtn-20", name: "20 GB", price: 90.00, validity: "No Expiry", popular: false }
+          ],
+          Telecel: [
+            { id: "tel-1", name: "1 GB", price: 4.50, validity: "No Expiry", popular: false },
+            { id: "tel-2", name: "2 GB", price: 9.00, validity: "No Expiry", popular: false },
+            { id: "tel-3", name: "3 GB", price: 13.50, validity: "No Expiry", popular: true },
+            { id: "tel-5", name: "5 GB", price: 22.50, validity: "No Expiry", popular: true },
+            { id: "tel-10", name: "10 GB", price: 45.00, validity: "No Expiry", popular: false },
+            { id: "tel-15", name: "15 GB", price: 67.50, validity: "No Expiry", popular: false }
+          ],
+          AirtelTigo: [
+            { id: "at-1", name: "1 GB", price: 4.50, validity: "No Expiry", popular: false },
+            { id: "at-2", name: "2 GB", price: 9.00, validity: "No Expiry", popular: false },
+            { id: "at-3", name: "3 GB", price: 13.50, validity: "No Expiry", popular: true },
+            { id: "at-5", name: "5 GB", price: 22.50, validity: "No Expiry", popular: true },
+            { id: "at-10", name: "10 GB", price: 45.00, validity: "No Expiry", popular: false }
+          ]
+        },
+        voice: {
+          MTN: [
+            { id: "mtn-v1", name: "100 Mins", price: 10.00, validity: "No Expiry", popular: true },
+            { id: "mtn-v2", name: "200 Mins", price: 20.00, validity: "No Expiry", popular: false },
+            { id: "mtn-v3", name: "300 Mins", price: 30.00, validity: "No Expiry", popular: false }
+          ],
+          Telecel: [
+            { id: "tel-v1", name: "100 Mins", price: 10.00, validity: "No Expiry", popular: true },
+            { id: "tel-v2", name: "200 Mins", price: 20.00, validity: "No Expiry", popular: false },
+            { id: "tel-v3", name: "300 Mins", price: 30.00, validity: "No Expiry", popular: false }
+          ],
+          AirtelTigo: [
+            { id: "at-v1", name: "100 Mins", price: 10.00, validity: "No Expiry", popular: true },
+            { id: "at-v2", name: "200 Mins", price: 20.00, validity: "No Expiry", popular: false },
+            { id: "at-v3", name: "300 Mins", price: 30.00, validity: "No Expiry", popular: false }
+          ]
+        }
+      }
+    };
+
+    const NETWORK_PREFIXES = {
+      MTN: ["024", "054", "055", "059", "025", "053"],
+      Telecel: ["020", "050"],
+      AirtelTigo: ["026", "027", "056", "057"]
+    };
+
+    let state = {
+      category: "data",
+      network: "MTN",
+      selectedPackage: null
+    };
+    let currentReceipt = null;
+
+    function init() {
+      document.getElementById("brandNameHeader").textContent = STORE_CONFIG.brandName;
+      document.getElementById("footerBrand").textContent = STORE_CONFIG.brandName;
+      selectNetwork("MTN");
+    }
+
+    function setCategory(cat) {
+      state.category = cat;
+      state.selectedPackage = null;
+      document.getElementById("tabData").className = cat === "data"
+        ? "flex-1 py-2.5 rounded-xl text-sm font-bold transition bg-indigo-600 text-white shadow-sm"
+        : "flex-1 py-2.5 rounded-xl text-sm font-bold transition text-slate-600 hover:bg-slate-100";
+      document.getElementById("tabVoice").className = cat === "voice"
+        ? "flex-1 py-2.5 rounded-xl text-sm font-bold transition bg-indigo-600 text-white shadow-sm"
+        : "flex-1 py-2.5 rounded-xl text-sm font-bold transition text-slate-600 hover:bg-slate-100";
+      renderPackages();
+      updateSummary();
+    }
+
+    function selectNetwork(net) {
+      state.network = net;
+      state.selectedPackage = null;
+      ["MTN", "Telecel", "AirtelTigo"].forEach(n => {
+        const el = document.getElementById(`net-${n}`);
+        el.className = "rounded-xl border-2 border-slate-200 p-3 text-center transition hover:border-slate-300";
+      });
+      const activeClass = net === "MTN" ? "network-active-mtn" : net === "Telecel" ? "network-active-telecel" : "network-active-at";
+      document.getElementById(`net-${net}`).classList.add(activeClass);
+      renderPackages();
+      updateSummary();
+    }
+
+    function renderPackages() {
+      const list = STORE_CONFIG.packages[state.category][state.network] || [];
+      document.getElementById("packageCountBadge").textContent = `${list.length} packages`;
+      const grid = document.getElementById("packagesGrid");
+      grid.innerHTML = list.map(pkg => {
+        const isSelected = state.selectedPackage && state.selectedPackage.id === pkg.id;
+        return `
+          <button onclick="selectPackage('${pkg.id}')" class="relative text-left p-3.5 rounded-xl border-2 transition ${isSelected ? 'border-indigo-600 bg-indigo-50/70' : 'border-slate-200 hover:border-indigo-300 bg-white'}">
+            ${pkg.popular ? '<span class="absolute -top-2.5 right-2 bg-amber-400 text-slate-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase">Popular</span>' : ''}
+            <div class="font-extrabold text-base text-slate-900">${pkg.name}</div>
+            <div class="text-xs text-slate-500 mt-0.5">${pkg.validity}</div>
+            <div class="font-bold text-indigo-700 text-sm mt-2">${STORE_CONFIG.currency} ${pkg.price.toFixed(2)}</div>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function selectPackage(id) {
+      const list = STORE_CONFIG.packages[state.category][state.network] || [];
+      state.selectedPackage = list.find(p => p.id === id) || null;
+      renderPackages();
+      updateSummary();
+    }
+
+    function handlePhoneInput() {
+      const val = document.getElementById("recipientPhone").value.replace(/\D/g, "");
+      document.getElementById("recipientPhone").value = val;
+      if (document.getElementById("sameAsRecipient").checked) {
+        document.getElementById("momoPhone").value = val;
+      }
+      const hint = document.getElementById("phoneHint");
+      if (val.length >= 3) {
+        const prefix = val.slice(0, 3);
+        const detected = Object.keys(NETWORK_PREFIXES).find(n => NETWORK_PREFIXES[n].includes(prefix));
+        if (detected) {
+          hint.textContent = `Detected network: ${detected}`;
+          hint.className = "text-xs mt-1 text-emerald-600 font-medium";
+        } else {
+          hint.textContent = "Enter a valid Ghanaian prefix (e.g. 024, 055, 020, 027).";
+          hint.className = "text-xs mt-1 text-amber-600 font-medium";
+        }
+      } else {
+        hint.textContent = "Enter a 10-digit Ghanaian mobile number.";
+        hint.className = "text-xs mt-1 text-slate-500";
+      }
+      updateSummary();
+    }
+
+    function toggleSameNumber() {
+      const checked = document.getElementById("sameAsRecipient").checked;
+      const momoInput = document.getElementById("momoPhone");
+      if (checked) {
+        momoInput.value = document.getElementById("recipientPhone").value;
+        momoInput.readOnly = true;
+      } else {
+        momoInput.readOnly = false;
+      }
+      updateSummary();
+    }
+
+    function updateSummary() {
+      document.getElementById("sumCategory").textContent = state.category === "data" ? "Data Bundle" : "Voice Minutes";
+      document.getElementById("sumNetwork").textContent = state.network;
+      document.getElementById("sumPackage").textContent = state.selectedPackage ? `${state.selectedPackage.name} (${state.selectedPackage.validity})` : "—";
+      const rec = document.getElementById("recipientPhone").value;
+      document.getElementById("sumRecipient").textContent = rec || "—";
+      document.getElementById("sumTotal").textContent = state.selectedPackage ? `${STORE_CONFIG.currency} ${state.selectedPackage.price.toFixed(2)}` : `${STORE_CONFIG.currency} 0.00`;
+    }
+
+    function initiateCheckout() {
+      const err = document.getElementById("checkoutError");
+      const recipient = document.getElementById("recipientPhone").value.trim();
+      const momo = document.getElementById("momoPhone").value.trim();
+
+      if (!state.selectedPackage) {
+        err.textContent = "Please select a package first.";
+        err.classList.remove("hidden");
+        return;
+      }
+      if (!/^0\d{9}$/.test(recipient)) {
+        err.textContent = "Please enter a valid 10-digit recipient phone number.";
+        err.classList.remove("hidden");
+        return;
+      }
+      if (!/^0\d{9}$/.test(momo)) {
+        err.textContent = "Please enter a valid 10-digit MoMo number.";
+        err.classList.remove("hidden");
+        return;
+      }
+
+      err.classList.add("hidden");
+      document.getElementById("modalAmount").textContent = `${STORE_CONFIG.currency} ${state.selectedPackage.price.toFixed(2)}`;
+      document.getElementById("modalMomo").textContent = momo;
+      document.getElementById("modalRecipient").textContent = recipient;
+      document.getElementById("modalPackage").textContent = `${state.network} ${state.selectedPackage.name}`;
+      document.getElementById("paymentModal").classList.remove("hidden");
+    }
+
+    function confirmPayment() {
+      closeModal("paymentModal");
+      const ref = "ORD-" + Math.random().toString(36).substring(2, 8).toUpperCase();
+      const recipient = document.getElementById("recipientPhone").value.trim();
+      const momo = document.getElementById("momoPhone").value.trim();
+
+      const order = {
+        ref,
+        category: state.category === "data" ? "Data Bundle" : "Voice Minutes",
+        network: state.network,
+        package: state.selectedPackage.name,
+        price: state.selectedPackage.price,
+        recipient,
+        momo,
+        status: "Pending Delivery",
+        date: new Date().toLocaleString()
+      };
+
+      const orders = JSON.parse(localStorage.getItem("fastlink_orders") || "[]");
+      orders.unshift(order);
+      localStorage.setItem("fastlink_orders", JSON.stringify(orders));
+
+      currentReceipt = order;
+      document.getElementById("recRef").textContent = order.ref;
+      document.getElementById("recNetwork").textContent = order.network;
+      document.getElementById("recPackage").textContent = `${order.package} (${order.category})`;
+      document.getElementById("recRecipient").textContent = order.recipient;
+      document.getElementById("recAmount").textContent = `${STORE_CONFIG.currency} ${order.price.toFixed(2)}`;
+
+      const waText = encodeURIComponent(
+        `Hello ${STORE_CONFIG.brandName}, I have sent payment for my order:\n` +
+        `Ref: ${order.ref}\n` +
+        `Network: ${order.network}\n` +
+        `Package: ${order.package} (${order.category})\n` +
+        `Recipient: ${order.recipient}\n` +
+        `Paid From: ${order.momo}\n` +
+        `Amount: ${STORE_CONFIG.currency} ${order.price.toFixed(2)}`
+      );
+      document.getElementById("whatsappLink").href = `https://wa.me/${STORE_CONFIG.whatsappNumber}?text=${waText}`;
+      document.getElementById("receiptModal").classList.remove("hidden");
+    }
+
+    function openStatusModal() {
+      document.getElementById("statusModal").classList.remove("hidden");
+      renderOrders(JSON.parse(localStorage.getItem("fastlink_orders") || "[]"));
+    }
+
+    function lookupOrder() {
+      const q = document.getElementById("lookupRef").value.trim().toUpperCase();
+      const orders = JSON.parse(localStorage.getItem("fastlink_orders") || "[]");
+      const filtered = q ? orders.filter(o => o.ref.includes(q) || o.recipient.includes(q)) : orders;
+      renderOrders(filtered);
+    }
+
+    function renderOrders(orders) {
+      const el = document.getElementById("statusResult");
+      if (!orders.length) {
+        el.innerHTML = `<p class="text-slate-500 text-center py-4">No orders found.</p>`;
+        return;
+      }
+      el.innerHTML = orders.map(o => `
+        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50">
+          <div class="flex justify-between font-bold">
+            <span class="font-mono text-indigo-700">${o.ref}</span>
+            <span class="text-emerald-700">${STORE_CONFIG.currency} ${o.price.toFixed(2)}</span>
+          </div>
+          <div class="text-xs text-slate-600 mt-1">${o.network} • ${o.package} → ${o.recipient}</div>
+          <div class="text-[11px] text-slate-400 mt-1">${o.date} • ${o.status}</div>
+        </div>
+      `).join("");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add("hidden");
+    }
+
+    function copyText(text, btn) {
+      navigator.clipboard.writeText(text).then(() => {
+        const old = btn.textContent;
+        btn.textContent = "Copied!";
+        setTimeout(() => { btn.textContent = old; }, 1500);
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>
